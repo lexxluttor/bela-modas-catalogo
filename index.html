@@ -119,7 +119,7 @@ function normalize(p){
  return {codigo:String(p.codigo||""),nome:String(p.nome||""),categoria:String(p.categoria||""),preco:Number(price)||0,disponibilidade:String(p.disponibilidade||"Consulte disponibilidade"),foto:String(p.foto_principal||photos[0]||""),comissaoPercentual:Number(String(p.comissao_percentual??p.comissaoPercentual??p.comissao??5).replace(",","."))||5,tamanhos:String(p.tamanhos||""),idCatalogo:String(p.id_catalogo||"").trim().toLowerCase(),ativo:p.ativo!==false&&p.ativo!=="false"};
 }
 function sellerLink(product){
- const u=new URL("https://belamodas.github.io/");u.searchParams.set("produto",product.codigo);u.searchParams.set("vendedor",seller.codigo);u.searchParams.set("nomeVendedor",seller.nome||"");return u.href;
+ const u=new URL("https://bela-modas-preview.summer-forest-9396.workers.dev/produto");u.searchParams.set("produto",product.codigo);u.searchParams.set("vendedor",seller.codigo);u.searchParams.set("nomeVendedor",seller.nome||"");return u.href;
 }
 async function shareProduct(product){
  const url=sellerLink(product);
