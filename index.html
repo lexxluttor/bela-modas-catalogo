@@ -21,7 +21,11 @@ label{font-size:13px;font-weight:bold}input{display:block;width:100%;padding:12p
 button,.btn{border:0;border-radius:9px;padding:12px 15px;background:var(--v);color:white;font-weight:bold;cursor:pointer}button.gold{background:var(--g);color:#42101a}button.light{background:#f7eee5;color:var(--v);border:1px solid var(--line)}button:disabled{opacity:.6}
 .hidden{display:none!important}.status{font-size:13px;color:var(--v);margin-top:8px;min-height:18px}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:9px}.stat{background:#fffaf4;border:1px solid var(--line);border-radius:11px;padding:12px}.stat small{display:block;color:#806e68;margin-bottom:6px}.stat strong{font-size:18px;color:var(--v)}
 .linkrow{display:flex;gap:8px}.linkrow input{flex:1;min-width:0;margin:0}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:12px}
-.product{border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;background:#fff}.product img{width:100%;height:170px;object-fit:cover;background:#f5eee8}.info{padding:11px;display:flex;flex-direction:column;gap:7px;flex:1}.cat{font-size:11px;color:#8b6b60;text-transform:uppercase}.name{font-weight:bold;line-height:1.3}.price{font-size:18px;font-weight:bold;color:var(--v)}.disp{font-size:12px;color:#806e68}.info button{margin-top:auto}.line{border-bottom:1px solid #eee3d8;padding:10px 0;font-size:13px;line-height:1.5}.empty{text-align:center;padding:22px;color:#806e68}
+.product{border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;background:#fff}.product img{width:100%;height:170px;object-fit:cover;background:#f5eee8}.info{padding:11px;display:flex;flex-direction:column;gap:7px;flex:1}.cat{font-size:11px;color:#8b6b60;text-transform:uppercase}.name{font-weight:bold;line-height:1.3}.price{font-size:18px;font-weight:bold;color:var(--v)}
+.price-oferta{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+.price-oferta del{font-size:13px;font-weight:normal;color:#6a5a53}
+.price-oferta strong{color:#a32126}
+.price-oferta small{font-size:11px;color:#a32126}.disp{font-size:12px;color:#806e68}.info button{margin-top:auto}.line{border-bottom:1px solid #eee3d8;padding:10px 0;font-size:13px;line-height:1.5}.empty{text-align:center;padding:22px;color:#806e68}
 @media(max-width:520px){main{margin:14px auto}.panel{padding:14px}.product img{height:145px}.linkrow{flex-direction:column}}
 .seller-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;position:sticky;top:0;z-index:5;padding:8px 0 12px;background:var(--bg)}.seller-tabs button{min-width:0;background:#fff;color:var(--v);border:1px solid var(--line);padding:12px 4px;font-size:12px}.seller-tabs button.selected,.order-filters button.selected{background:var(--v);color:#fff}.order-filters{display:flex;gap:7px;overflow-x:auto;padding:4px 0 14px}.order-filters button{white-space:nowrap;background:#fff8ef;color:var(--v);border:1px solid var(--line);font-size:12px;padding:9px 12px}.special-commission{display:inline-block;background:var(--v);color:#fff8ef;border-radius:6px;padding:6px 9px;font-weight:bold;font-size:12px}.order-card{border:1px solid var(--line);background:#fffaf4;border-radius:10px;padding:12px;margin:8px 0}.order-card p{margin:6px 0;font-size:13px}.order-badge{display:inline-block;border-radius:16px;background:#f1e2ce;padding:4px 8px;color:var(--v);font-size:12px;font-weight:bold}
 .alerta-estoque-vendedor{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border:1px solid var(--line);background:#fff9f0;border-radius:10px;padding:11px;margin:4px 0 14px;font-size:12px;color:var(--v)}.alerta-estoque-vendedor button{padding:9px 12px;font-size:12px}
@@ -51,6 +55,7 @@ button,.btn{border:0;border-radius:9px;padding:12px 15px;background:var(--v);col
 "use strict";
 const $=id=>document.getElementById(id),money=v=>Number(v||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 let seller=null,products=[],lastPanel=null,orderFilter="todos";
+let timerPromocoes;
 let estoquePorBase=null,erroEstoque="",consultaEstoqueAtiva=false;
 function tamanhosCadastradosVendedor(p){
   return [...new Set(p.tamanhos.split(/[,;|\n]+/).map(t=>t.trim()).filter(Boolean))];
@@ -112,11 +117,62 @@ function renderOrders(orders){const area=$("pedidos");area.replaceChildren();con
 function renderMonthly(data){const today=new Date(),inMonth=value=>{if(!value)return false;const d=new Date(value);return !isNaN(d)&&d.getMonth()===today.getMonth()&&d.getFullYear()===today.getFullYear();};const final=(data.pedidos||[]).filter(p=>canonicalStatus(p.status)==="finalizado"&&inMonth(p.criadoEm)).reduce((sum,p)=>sum+(Number(p.comissao)||0),0);const paid=(data.historico||[]).filter(p=>inMonth(p.dataPagamento||p.pagoEm||p.data)).reduce((sum,p)=>sum+(Number(p.valor)||0),0);const area=$("monthly-stats");area.replaceChildren();[["Comissões de pedidos criados e finalizados neste mês",money(final)],["Pagamentos com data registrada neste mês",money(paid)]].forEach(([label,value])=>{const el=document.createElement("div");el.className="stat";const a=document.createElement("small");setText(a,label);const b=document.createElement("strong");setText(b,value);el.append(a,b);area.append(el);});}
 
 function setText(el,value){el.textContent=value==null?"":String(value)}
+function numeroPrecoCatalogo(...valores) {
+  for (const valor of valores) {
+    if (valor === null || valor === undefined || String(valor).trim() === "") continue;
+    if (typeof valor === "number" && Number.isFinite(valor) && valor > 0) return valor;
+    let texto = String(valor).trim().replace(/^R\$\s*/i, "").replace(/\s/g, "");
+    if (texto.includes(",")) texto = texto.replace(/\./g, "").replace(",", ".");
+    const numero = Number(texto);
+    if (Number.isFinite(numero) && numero > 0) return numero;
+  }
+  return 0;
+}
 function normalize(p){
- let price=p.preco_valor??p.preco??0;
- if(typeof price==="string"){price=price.trim().replace(/^R\\$\\s*/i,"").replace(/\\s/g,"");if(price.includes(","))price=price.replace(/\\./g,"").replace(",",".");}
+ const precoOriginal = numeroPrecoCatalogo(p.preco_valor, p.preco);
+ const oferta = numeroPrecoCatalogo(p.preco_promocional);
+ const promocaoInicio = new Date(p.promocao_inicio || p.promo_inicio || "").getTime();
+ const promocaoFim = new Date(p.promocao_fim || p.promo_fim || "").getTime();
  const photos=Array.isArray(p.fotos)?p.fotos:[p.foto_principal,...String(p.fotos_adicionais||"").split("|")].filter(Boolean);
- return {codigo:String(p.codigo||""),nome:String(p.nome||""),categoria:String(p.categoria||""),preco:Number(price)||0,disponibilidade:String(p.disponibilidade||"Consulte disponibilidade"),foto:String(p.foto_principal||photos[0]||""),comissaoPercentual:Number(String(p.comissao_percentual??p.comissaoPercentual??p.comissao??5).replace(",","."))||5,tamanhos:String(p.tamanhos||""),idCatalogo:String(p.id_catalogo||"").trim().toLowerCase(),ativo:p.ativo!==false&&p.ativo!=="false"};
+ return {codigo:String(p.codigo||""),nome:String(p.nome||""),categoria:String(p.categoria||""),precoOriginal, precoPromocional: oferta > 0 && oferta < precoOriginal ? oferta : 0, promocaoInicio, promocaoFim,disponibilidade:String(p.disponibilidade||"Consulte disponibilidade"),foto:String(p.foto_principal||photos[0]||""),comissaoPercentual:Number(String(p.comissao_percentual??p.comissaoPercentual??p.comissao??5).replace(",","."))||5,tamanhos:String(p.tamanhos||""),idCatalogo:String(p.id_catalogo||"").trim().toLowerCase(),ativo:p.ativo!==false&&p.ativo!=="false"};
+}
+
+function precoDoProduto(p, agora) {
+  const area = document.createElement("div");
+  area.className = "price";
+  const emPromocao = p.precoPromocional > 0
+    && (!p.promocaoInicio || agora >= p.promocaoInicio)
+    && (!p.promocaoFim || agora <= p.promocaoFim);
+  if (!emPromocao) {
+    setText(area, p.precoOriginal ? money(p.precoOriginal) : "Consulte o preço");
+    return area;
+  }
+
+  area.classList.add("price-oferta");
+  const etiqueta = document.createElement("small");
+  const precoOriginal = document.createElement("del");
+  const precoOferta = document.createElement("strong");
+  setText(etiqueta, "OFERTA");
+  setText(precoOriginal, money(p.precoOriginal));
+  setText(precoOferta, money(p.precoPromocional));
+  area.append(etiqueta, precoOriginal, precoOferta);
+  return area;
+}
+
+function agendarAtualizacaoDePromocoes() {
+  clearTimeout(timerPromocoes);
+  const agora = Date.now();
+  let proxima = Infinity;
+  for (const produto of products) {
+    if (!produto.ativo || !produto.precoPromocional) continue;
+    if (produto.promocaoInicio > agora) proxima = Math.min(proxima, produto.promocaoInicio);
+    if (produto.promocaoFim >= agora) proxima = Math.min(proxima, produto.promocaoFim + 1);
+  }
+  if (!Number.isFinite(proxima)) return;
+  timerPromocoes = setTimeout(() => {
+    renderProducts();
+    agendarAtualizacaoDePromocoes();
+  }, Math.min(proxima - agora, 2147483647));
 }
 function sellerLink(product){
  const u=new URL("https://bela-modas-preview.summer-forest-9396.workers.dev/produto");u.searchParams.set("produto",product.codigo);u.searchParams.set("vendedor",seller.codigo);u.searchParams.set("nomeVendedor",seller.nome||"");return u.href;
@@ -127,11 +183,12 @@ async function shareProduct(product){
  try{await navigator.clipboard.writeText(url);setText($("share-msg"),"Link do produto copiado!");}catch(_){window.prompt("Copie o link do produto:",url);}
 }
 function renderProducts(){
+ const agora=Date.now();
  const q=$("busca").value.trim().toLocaleLowerCase("pt-BR"),area=$("catalogo");area.replaceChildren();
  const list=products.filter(p=>p.ativo&&(!q||(p.nome+" "+p.codigo+" "+p.categoria).toLocaleLowerCase("pt-BR").includes(q)));
  if(!list.length){area.innerHTML='<div class="empty">Nenhum produto encontrado.</div>';return;}
  list.forEach(p=>{const card=document.createElement("article");card.className="product";if(p.foto){const img=document.createElement("img");img.src=p.foto;img.alt=p.nome;img.loading="lazy";img.decoding="async";card.appendChild(img);}
- const info=document.createElement("div");info.className="info";const cat=document.createElement("div");cat.className="cat";setText(cat,p.categoria);const name=document.createElement("div");name.className="name";setText(name,p.nome);const price=document.createElement("div");price.className="price";setText(price,p.preco?money(p.preco):"Consulte o preço");const disp=document.createElement("div");disp.className="disp";setText(disp,tamanhosDoVendedor(p));const btn=document.createElement("button");btn.className="gold";btn.textContent="Compartilhar produto";btn.addEventListener("click",()=>shareProduct(p));if(p.comissaoPercentual>5){const badge=document.createElement("span");badge.className="special-commission";setText(badge,"★ Comissão especial: "+p.comissaoPercentual.toLocaleString("pt-BR")+"%");info.append(badge);}info.append(cat,name,price,disp,btn);card.appendChild(info);area.appendChild(card);});
+ const info=document.createElement("div");info.className="info";const cat=document.createElement("div");cat.className="cat";setText(cat,p.categoria);const name=document.createElement("div");name.className="name";setText(name,p.nome);const price=precoDoProduto(p,agora);const disp=document.createElement("div");disp.className="disp";setText(disp,tamanhosDoVendedor(p));const btn=document.createElement("button");btn.className="gold";btn.textContent="Compartilhar produto";btn.addEventListener("click",()=>shareProduct(p));if(p.comissaoPercentual>5){const badge=document.createElement("span");badge.className="special-commission";setText(badge,"★ Comissão especial: "+p.comissaoPercentual.toLocaleString("pt-BR")+"%");info.append(badge);}info.append(cat,name,price,disp,btn);card.appendChild(info);area.appendChild(card);});
 }
 function renderPanel(data){
  seller=data.vendedor||{};const summary=data.resumo||{};setText($("ola"),"Olá, "+(seller.nome||"vendedor")+"!");
@@ -144,14 +201,14 @@ function renderPanel(data){
  $("login").classList.add("hidden");$("troca-inicial").classList.add("hidden");$("app").classList.remove("hidden");
 }
 async function loadPanel(){renderPanel(await BelaSync.painelVendedor());}
-async function loadProducts(){try{products=(await BelaSync.buscarProdutos()).map(normalize);renderProducts();await carregarTamanhosEstoque();}catch(e){$("catalogo").innerHTML='<div class="empty">Falha ao carregar produtos: '+String(e.message||"erro").replace(/[<>&"]/g,"")+'</div>';}}
+async function loadProducts(){try{products=(await BelaSync.buscarProdutos()).map(normalize);renderProducts();agendarAtualizacaoDePromocoes();await carregarTamanhosEstoque();}catch(e){$("catalogo").innerHTML='<div class="empty">Falha ao carregar produtos: '+String(e.message||"erro").replace(/[<>&"]/g,"")+'</div>';}}
 $("login-form").addEventListener("submit",async e=>{e.preventDefault();const b=$("login-btn");b.disabled=true;setText($("login-msg"),"Validando acesso…");try{const result=await BelaSync.entrarVendedor($("email").value,$("senha").value);if(result.trocarSenha){$("login").classList.add("hidden");$("troca-inicial").classList.remove("hidden");}else{await loadPanel();await loadProducts();}}catch(err){setText($("login-msg"),err.message||"Não foi possível entrar.");}finally{b.disabled=false;}});
 $("troca-inicial-form").addEventListener("submit",async e=>{e.preventDefault();try{await BelaSync.trocarSenhaVendedor($("senha-inicial").value);$("senha-inicial").value="";await loadPanel();await loadProducts();}catch(err){setText($("troca-inicial-msg"),err.message||"Falha ao salvar a senha.");}});
 $("busca").addEventListener("input",renderProducts);
 $("copiar-geral").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("link-geral").value);setText($("share-msg"),"Link geral copiado!");}catch(_){window.prompt("Copie seu link:",$("link-geral").value);}});
 $("pix-form").addEventListener("submit",async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{await BelaSync.salvarChavePixVendedor($("pix").value);setText($("pix-msg"),"Chave Pix salva com sucesso.");}catch(err){setText($("pix-msg"),err.message||"Falha ao salvar Pix.");}finally{b.disabled=false;}});
 $("senha-form").addEventListener("submit",async e=>{e.preventDefault();try{await BelaSync.trocarSenhaVendedor($("senha-nova").value);$("senha-nova").value="";setText($("senha-msg"),"Senha alterada com sucesso.");}catch(err){setText($("senha-msg"),err.message||"Falha ao alterar senha.");}});
-$("sair").addEventListener("click",async()=>{await BelaSync.sairVendedor();seller=null;$("app").classList.add("hidden");$("login").classList.remove("hidden");$("senha").value="";});
+$("sair").addEventListener("click",async()=>{await BelaSync.sairVendedor();seller=null;products=[];clearTimeout(timerPromocoes);$("app").classList.add("hidden");$("login").classList.remove("hidden");$("senha").value="";});
 (async()=>{if(!window.BelaSync){setText($("login-msg"),"Não foi possível carregar a conexão com o servidor.");return;}if(BelaSync.temSessaoVendedor()){try{await loadPanel();await loadProducts();}catch(e){await BelaSync.sairVendedor();setText($("login-msg"),"Sua sessão expirou. Entre novamente.");}}})();
 if("serviceWorker" in navigator&&location.protocol==="https:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js",{scope:"./"}).catch(err=>console.warn("Falha ao ativar modo aplicativo:",err)));}
 </script>
