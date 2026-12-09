@@ -563,7 +563,33 @@
     return enviarArquivo(codigo, arquivo, "video");
   }
 
+  let sessaoCompartilhamentos = "";
+
+  async function registrarCompartilhamentoVendedor(codigo, produto) {
+    const vendedor = String(codigo || "").trim();
+    if (!vendedor) return;
+
+    if (!sessaoCompartilhamentos) sessaoCompartilhamentos = gerarNonce();
+    const eventos = [{
+      id: gerarNonce(),
+      sessao: sessaoCompartilhamentos,
+      evento: "compartilhar_vendedor",
+      origem: "app_vendedor",
+      vendedor,
+      produto: produto?.codigo || "",
+      categoria: produto?.categoria || ""
+    }];
+    const dados = { acao: "registrarEstatisticas", eventos };
+    const resultado = await requisicaoPost(dados);
+    if (resultado?.tentarNovamente) {
+      await new Promise(resolve => setTimeout(resolve, 700));
+      const novaTentativa = await requisicaoPost(dados);
+      if (novaTentativa?.tentarNovamente) throw new Error("Estatísticas temporariamente ocupadas.");
+    }
+  }
+
   window.BelaSync = Object.freeze({
+    registrarCompartilhamentoVendedor,
     buscarProdutos,
     buscarEstoqueCatalogo,
     buscarBanner,
