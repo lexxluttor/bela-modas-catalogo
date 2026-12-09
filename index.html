@@ -72,7 +72,7 @@ button,.btn{border:0;border-radius:9px;padding:12px 15px;background:var(--v);col
 <section class="panel seller-section hidden" data-section="conta"><h2>Alterar senha</h2><form id="senha-form"><label for="senha-nova">Nova senha</label><input id="senha-nova" type="password" minlength="8" required><button class="light">Alterar senha</button><div id="senha-msg" class="status"></div></form></section>
 </div>
 </main>
-<script src="./sync.js?v=20261122-tamanhos-v2"></script>
+<script src="./sync.js?v=20261209-compartilhamentos"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id),money=v=>Number(v||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
@@ -259,10 +259,37 @@ function agendarAtualizacaoDePromocoes() {
 function sellerLink(product){
  const u=new URL("https://bela-modas-preview.summer-forest-9396.workers.dev/produto");u.searchParams.set("produto",product.codigo);u.searchParams.set("vendedor",seller.codigo);u.searchParams.set("nomeVendedor",seller.nome||"");return u.href;
 }
+function registrarCompartilhamento(vendedor, produto) {
+  void BelaSync.registrarCompartilhamentoVendedor?.(vendedor, produto).catch(erro => {
+    console.warn("Não foi possível registrar o compartilhamento do vendedor:", erro.message);
+  });
+}
+
+async function copiarLinkVendedor(url, status, mensagem){
+  try {
+    await navigator.clipboard.writeText(url);
+    setText(status, mensagem);
+    return true;
+  } catch (_) {
+    return window.prompt("Copie o link:", url) !== null;
+  }
+}
+
 async function shareProduct(product, status = $("share-msg")){
- const url=sellerLink(product);
- try{if(navigator.share){await navigator.share({title:product.nome+" | Bela Modas",text:"Confira este produto da Bela Modas:",url});return;}}catch(e){if(e.name==="AbortError")return;}
- try{await navigator.clipboard.writeText(url);setText(status,"Link do produto copiado!");}catch(_){window.prompt("Copie o link do produto:",url);}
+  const vendedor = seller.codigo;
+  const url = sellerLink(product);
+  if (navigator.share) {
+    try {
+      await navigator.share({title: product.nome + " | Bela Modas", text: "Confira este produto da Bela Modas:", url});
+      registrarCompartilhamento(vendedor, product);
+      return;
+    } catch (erro) {
+      if (erro.name === "AbortError") return;
+    }
+  }
+  if (await copiarLinkVendedor(url, status, "Link do produto copiado!")) {
+    registrarCompartilhamento(vendedor, product);
+  }
 }
 function renderProducts(){
  if(catalogoCarregando)return;
@@ -375,7 +402,13 @@ $("troca-inicial-form").addEventListener("submit", async event => {
   }
 });
 $("busca").addEventListener("input",renderProducts);
-$("copiar-geral").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("link-geral").value);setText($("share-msg"),"Link geral copiado!");}catch(_){window.prompt("Copie seu link:",$("link-geral").value);}});
+$("copiar-geral").addEventListener("click", async () => {
+  const vendedor = seller?.codigo;
+  if (!vendedor) return;
+  if (await copiarLinkVendedor($("link-geral").value, $("share-msg"), "Link geral copiado!")) {
+    registrarCompartilhamento(vendedor);
+  }
+});
 $("pix-form").addEventListener("submit",async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{await BelaSync.salvarChavePixVendedor($("pix").value);setText($("pix-msg"),"Chave Pix salva com sucesso.");}catch(err){setText($("pix-msg"),err.message||"Falha ao salvar Pix.");}finally{b.disabled=false;}});
 $("senha-form").addEventListener("submit",async e=>{e.preventDefault();try{await BelaSync.trocarSenhaVendedor($("senha-nova").value);$("senha-nova").value="";setText($("senha-msg"),"Senha alterada com sucesso.");}catch(err){setText($("senha-msg"),err.message||"Falha ao alterar senha.");}});
 $("sair").addEventListener("click", async () => {
